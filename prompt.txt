@@ -1,0 +1,33 @@
+Bounty: "Fastest Nested JSON Flattener to Dotted CSV"
+Slug: u-bryanphan-fastest-nested-json-flattener-to-dotted-edb791ce
+Deadline: 2026-12-19T04:00Z (11:00 WIB), pot $2, free entry, GitHub-backed
+(deliverables repo_url + commit_sha + bundle + main.ts + LICENSE required).
+
+Sponsor specification: a Node program reads a JSON array of objects,
+flattens nested plain objects with '.' keys (a.b.c), arrays stay compact
+JSON strings, null/missing = empty string, header is all unique columns
+sorted lexicographically, input row order is preserved, RFC4180 quoting
+for comma/quote/newline. Least CPU wins. Sample:
+[{"id":1,"user":{"name":"Ada","age":30}},{"id":2,"user":{"name":"Bob, Jr."},"active":true}]
+-> "active,id,user.age,user.name\n,1,30,Ada\ntrue,2,,\"Bob, Jr.\""
+
+The kit RULES.txt is the authority for the exact I/O protocol: the
+entrypoint is main.ts at the repository root, run as `node main.ts`; each
+run reads the only file /input/<id>.in and writes /output/<id>.out, with
+MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR naming those directories outside a
+container. Column sort is JavaScript's default string order. Every line
+ends with one LF, including the last; a field is quoted exactly when it
+holds a comma, a double quote, a line feed or a carriage return, with
+inner quotes doubled. An empty object names no column; a null field names
+its column with an empty cell; a dotted key and the same nested path are
+one column.
+
+Edge cases that must be right: empty array, empty object, deep nesting,
+arrays containing objects (compact JSON), strings with quote/newline/
+comma, numbers (including float/exponent), booleans, null, columns that
+only appear in a later row, literal dotted keys. Optimize CPU reasonably:
+one flattening pass, a column index map, avoid JSON.stringify per cell
+except arrays, build the output string once. Test the sample exactly
+(byte-for-byte, including the final newline per the kit) plus a local
+stress run (e.g. 50k nested rows) and record the time. Write own edge
+tests and make sure everything passes before handoff.
